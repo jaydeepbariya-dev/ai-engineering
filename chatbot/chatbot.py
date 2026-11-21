@@ -8,18 +8,39 @@ llm = OpenAI(
     api_key=os.getenv("GROQ_API_KEY"), base_url="https://api.groq.com/openai/v1"
 )
 
+messages = []
+
 
 def bot(message):
+    # appending user message
+    messages.append({"role": "user", "content": message})
+
     response = llm.chat.completions.create(
-        model="openai/gpt-oss-20b", messages=[{"role": "user", "content": message}]
+        model="openai/gpt-oss-20b", messages=messages
     )
-    return response.choices[0].message.content
+
+    response_text = response.choices[0].message.content
+
+    messages.append({"role": "assistant", "content": response_text})
+
+    return response_text
+
+
+def chat():
+    while True:
+        user_input = input("Ask Something(type 'q' to terminate): ").strip().lower()
+
+        if user_input == "q":
+            print("Good Luck")
+            break
+
+        bot_answer = bot(user_input)
+
+        print(bot_answer)
 
 
 def main():
-    user_input = input("Ask Something: ")
-    bot_answer = bot(user_input)
-    print(bot_answer)
+    chat()
 
 
 if __name__ == "__main__":
