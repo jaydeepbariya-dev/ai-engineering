@@ -1,0 +1,73 @@
+import dotenv
+import hashlib
+from pypdf import PdfReader
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_chroma import Chroma
+
+dotenv.load_dotenv()
+
+model = HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2",
+    encode_kwargs={"normalize_embeddings": True},
+)
+
+vector_store = Chroma(
+    collection_name="medical_data",
+    embedding_function=model,
+    persist_directory="./chroma",
+    collection_metadata={"hnsw:space": "cosine"},
+)
+
+
+def generate_id(docs):
+    return [hashlib.md5(doc.page_content.encode()).hexdigest() for doc in docs]
+
+
+def read_pdf_file(file_name):
+    docs = []
+    reader = PdfReader(file_name)
+
+    for i, page in enumerate(reader.pages):
+        doc = Document(
+            page_content=page.extract_text() or "",
+            metadata={"source": file_name, "page": i + 1},
+        )
+
+        docs.append(doc)
+
+    return docs
+
+
+def main():
+    docs = read_pdf_file("human_disease_and_symtoms.pdf")
+
+    splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
+        chunk_size=110, chunk_overlap=10
+    )
+
+    chunks = splitter.split_documents(docs)
+
+    ids = generate_id(chunks)
+
+    vector_store.add_documents(docs, ids=ids)
+
+    while True:
+        user_input = input("Ask something(type 'q' for terminate): ").strip().lower()
+
+        if user_input == "q":
+            print("Good Luck")
+            break
+
+        retrieved_chunks = vector_store.similarity_search_with_score(user_input, k=3)
+
+        for i, (document, score) in enumerate(retrieved_chunks):
+            print(f"----- chunk {i} -----\n")
+            print(f"Score: {score}\n")
+            print(f"Metadata: source: {document.metadata['source']}\n")
+            print(f"{document.page_content[:200]}\n")
+
+
+if __name__ == "__main__":
+    main()
