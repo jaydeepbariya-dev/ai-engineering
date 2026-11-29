@@ -1,5 +1,7 @@
+import os
 import dotenv
 import hashlib
+from openai import OpenAI
 from pypdf import PdfReader
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -19,6 +21,28 @@ vector_store = Chroma(
     persist_directory="./chroma",
     collection_metadata={"hnsw:space": "cosine"},
 )
+
+llm = OpenAI(
+    api_key=os.getenv("GROQ_API_KEY"),
+    base_url="https://api.groq.com/openai/v1",
+)
+
+
+def rag_query(query, context):
+    system_prompt = f"""
+        You are a medical assistant. Don't give answer outside of context provided.
+        Sources: {context} """
+
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": query},
+    ]
+
+    response = llm.chat.completions.create(
+        model="openai/gpt-oss-20b", temperature=0.6, messages=messages
+    )
+
+    return response.choices[0].message.content
 
 
 def generate_id(docs):
@@ -62,11 +86,15 @@ def main():
 
         retrieved_chunks = vector_store.similarity_search_with_score(user_input, k=3)
 
-        for i, (document, score) in enumerate(retrieved_chunks):
-            print(f"----- chunk {i} -----\n")
-            print(f"Score: {score}\n")
-            print(f"Metadata: source: {document.metadata['source']}\n")
-            print(f"{document.page_content[:200]}\n")
+        # for i, (document, score) in enumerate(retrieved_chunks):
+        #     print(f"----- chunk {i} -----\n")
+        #     print(f"Score: {score}\n")
+        #     print(f"Metadata: source: {document.metadata['source']}\n")
+        #     print(f"{document.page_content[:200]}\n")
+
+        res = rag_query(user_input, retrieved_chunks)
+
+        print(res)
 
 
 if __name__ == "__main__":
