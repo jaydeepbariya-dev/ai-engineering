@@ -19,13 +19,20 @@ class Agent:
 
     def chat_loop(self):
         while True:
+            active_session = "session_1"
+
             user_input = input("Ask something(type 'q' for termination): ")
 
             if user_input == "q":
                 print("good luck")
                 break
 
-            config = {"configurable": {"thread_id": "session_1"}}
+            if user_input == "ch":
+                print("session changed")
+                active_session = "session_2"
+                continue
+
+            config = {"configurable": {"thread_id": {active_session}}}
 
             response = self.agent.invoke(
                 {"messages": [HumanMessage(content=user_input)]}, config=config
