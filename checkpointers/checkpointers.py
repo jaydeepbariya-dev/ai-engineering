@@ -1,8 +1,12 @@
+import os
+
 import dotenv
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from langchain.agents import create_agent
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.postgres import PostgresSaver
+from langchain.agents.middleware import SummarizationMiddleware
 
 dotenv.load_dotenv()
 
@@ -15,6 +19,9 @@ class Agent:
             tools=[],
             system_prompt="give short answer",
             checkpointer=InMemorySaver(),
+            middleware=SummarizationMiddleware(
+                model=self.llm, trigger=("tokens", 500), keep=("messages", 5)
+            ),
         )
 
     def chat_loop(self):
@@ -42,7 +49,13 @@ class Agent:
 
 
 def main():
-    agent = Agent()
+    db_url = os.getenv("DATABASE_URL")
+
+    with PostgresSaver.from_conn_string(db_url) as checkpointer:
+        checkpointer.setup()
+        print("PostgreSQL connection successful!")
+
+    agent = Agent(checkpointer)
     agent.chat_loop()
 
 
