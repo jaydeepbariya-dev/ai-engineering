@@ -1,0 +1,14 @@
+python-dotenv
+openai
+tiktoken
+langchain
+langchain-core
+langchain-groq
+langchain-tavily
+langchain-chroma
+langchain-huggingface
+langgraph
+langgraph-checkpoint-postgres
+pypdf
+sentence-transformers
+transformers

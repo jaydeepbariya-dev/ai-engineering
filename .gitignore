@@ -1,3 +1,13 @@
-**.env
-.venv
-**.txt
+.env
+.env.*
+!.env.example
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+chroma/
+*.sqlite3
+
+notes.txt

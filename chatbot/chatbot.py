@@ -1,4 +1,5 @@
 import os
+import logging
 from dotenv import load_dotenv
 from openai import OpenAI
 import tiktoken
@@ -36,6 +37,7 @@ class ChatBot:
         self.llm = OpenAI(
             api_key=API_KEY,
             base_url=BASE_URL,
+            timeout=30.0,
         )
 
         # Store the system prompt separately.
@@ -125,13 +127,13 @@ class ChatBot:
 
             return assistant_response
 
-        except Exception as error:
+        except Exception:
             # Remove the failed user message from history so
             # it does not remain as an unanswered message.
             if self.messages and self.messages[-1]["role"] == "user":
                 self.messages.pop()
 
-            print(f"Error communicating with LLM: {error}")
+            logging.error("The LLM request failed.")
 
             return "Sorry, something went wrong while contacting the AI."
 
@@ -251,9 +253,9 @@ class ChatBot:
                 *recent_messages,
             ]
 
-        except Exception as error:
+        except Exception:
             # If summarization fails, keep the original history.
-            print(f"Warning: Could not summarize messages: {error}")
+            logging.error("Conversation summarization failed.")
 
 
 def main():
