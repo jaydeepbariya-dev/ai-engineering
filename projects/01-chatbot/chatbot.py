@@ -224,7 +224,7 @@ class ChatBot:
                         "content": (
                             "Summarize the conversation concisely. "
                             "Preserve important facts, preferences, "
-                            "decisions, and unresolved questions."
+                            "decisions and unresolved questions."
                         ),
                     },
                     *old_messages,
